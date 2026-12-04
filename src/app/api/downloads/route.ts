@@ -1,0 +1,73 @@
+import { NextRequest, NextResponse } from "next/server";
+import { isValidYouTubeUrl } from "@/lib/formatters";
+import {
+  listJobs,
+  startDownloadJob,
+  type CreateDownloadRequest,
+  type OutputContainer,
+} from "@/lib/jobs";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const ALLOWED_CONTAINERS = new Set<OutputContainer>([
+  "mp4",
+  "mkv",
+  "webm",
+  "mp3",
+  "m4a",
+  "opus",
+  "wav",
+]);
+
+export async function GET() {
+  return NextResponse.json({ jobs: listJobs() });
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = (await req.json()) as Partial<CreateDownloadRequest>;
+
+    if (!body.url || !isValidYouTubeUrl(body.url)) {
+      return NextResponse.json(
+        { error: "URL YouTube invalide." },
+        { status: 400 }
+      );
+    }
+
+    const container = body.container || "mp4";
+    if (!ALLOWED_CONTAINERS.has(container)) {
+      return NextResponse.json(
+        { error: "Format de conteneur non pris en charge." },
+        { status: 400 }
+      );
+    }
+
+    const job = await startDownloadJob({
+      url: body.url,
+      videoId: body.videoId,
+      title: body.title,
+      thumbnail: body.thumbnail,
+      channel: body.channel,
+      duration: body.duration,
+      mode: body.mode || "video",
+      qualityLabel: body.qualityLabel || container.toUpperCase(),
+      container,
+      formatSelector: body.formatSelector || "bestvideo+bestaudio/best",
+      outputDir: body.outputDir,
+    });
+
+    return NextResponse.json({ job }, { status: 201 });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Impossible de démarrer le téléchargement.",
+      },
+      { status: 500 }
+    );
+  }
+}
+
