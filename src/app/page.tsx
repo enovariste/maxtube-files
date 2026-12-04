@@ -214,7 +214,7 @@ export default function HomePage() {
                 MaxTube
               </h1>
               <p className="text-xs sm:text-sm text-zinc-400">
-                Téléchargement YouTube haute performance — sans limite de poids ni de durée
+                Téléchargement multi-sites (YouTube, Facebook, TikTok, Instagram...) — sans limite de poids ni de durée
               </p>
             </div>
           </div>

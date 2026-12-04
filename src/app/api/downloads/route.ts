@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isValidYouTubeUrl } from "@/lib/formatters";
+import { isValidMediaUrl } from "@/lib/formatters";
 import {
   listJobs,
   startDownloadJob,
@@ -28,9 +28,9 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as Partial<CreateDownloadRequest>;
 
-    if (!body.url || !isValidYouTubeUrl(body.url)) {
+    if (!body.url || !isValidMediaUrl(body.url)) {
       return NextResponse.json(
-        { error: "URL YouTube invalide." },
+        { error: "URL de vidéo invalide." },
         { status: 400 }
       );
     }

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, execFile, type ChildProcess } from "node:child_process";
 import { ensureDirectory, getDefaultDownloadDir, resolveFfmpeg, resolveYtDlp } from "./binaries";
-import { normalizeYouTubeUrl, sanitizeFilename } from "./formatters";
+import { normalizeMediaUrl, sanitizeFilename } from "./formatters";
 
 export type JobStatus =
   | "queued"
@@ -235,11 +235,11 @@ export async function startDownloadJob(req: CreateDownloadRequest): Promise<Down
 
   const ffmpeg = await resolveFfmpeg();
   const targetDir = ensureDirectory(req.outputDir?.trim() || getDefaultDownloadDir());
-  const url = normalizeYouTubeUrl(req.url);
+  const url = normalizeMediaUrl(req.url);
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
 
-  const safeTitle = sanitizeFilename(req.title || "video-youtube");
+  const safeTitle = sanitizeFilename(req.title || "video");
   const safeQuality = sanitizeFilename(req.qualityLabel || req.container);
   const idTag = req.videoId ? ` [${sanitizeFilename(req.videoId)}]` : "";
   const baseTemplate = `${safeTitle}${idTag} (${safeQuality}).%(ext)s`;
@@ -249,9 +249,9 @@ export async function startDownloadJob(req: CreateDownloadRequest): Promise<Down
     id,
     url,
     videoId: req.videoId || "",
-    title: req.title || "Vidéo YouTube",
+    title: req.title || "Vidéo",
     thumbnail: req.thumbnail || null,
-    channel: req.channel || "YouTube",
+    channel: req.channel || "Inconnu",
     duration: req.duration ?? null,
     mode: req.mode,
     qualityLabel: req.qualityLabel,
@@ -334,7 +334,7 @@ export async function startDownloadJob(req: CreateDownloadRequest): Promise<Down
   state.processes.set(id, child);
   updateJob(id, {
     status: "downloading",
-    phaseText: "Connexion aux serveurs YouTube...",
+    phaseText: "Connexion au site...",
   });
 
   let stdoutBuffer = "";
@@ -380,8 +380,8 @@ export async function startDownloadJob(req: CreateDownloadRequest): Promise<Down
             status === "finished"
               ? "Finalisation du flux..."
               : req.mode === "audio"
-              ? "Téléchargement du flux audio..."
-              : "Téléchargement en cours (écriture directe sur disque)...",
+                ? "Téléchargement du flux audio..."
+                : "Téléchargement en cours (écriture directe sur disque)...",
         },
         shouldPersist
       );

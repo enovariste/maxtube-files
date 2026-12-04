@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Search, ClipboardPaste, X, Loader2, Sparkles } from "lucide-react";
-import { isValidYouTubeUrl } from "@/lib/formatters";
+import { isValidMediaUrl } from "@/lib/formatters";
 
 interface UrlAnalyzerProps {
   loading: boolean;
@@ -18,12 +18,12 @@ export function UrlAnalyzer({ loading, onAnalyze, error }: UrlAnalyzerProps) {
     e.preventDefault();
     const trimmed = url.trim();
     if (!trimmed) {
-      setLocalError("Collez un lien YouTube pour commencer.");
+      setLocalError("Collez un lien vidéo pour commencer.");
       return;
     }
-    if (!isValidYouTubeUrl(trimmed)) {
+    if (!isValidMediaUrl(trimmed)) {
       setLocalError(
-        "Lien non reconnu. Exemple : https://www.youtube.com/watch?v=... ou https://youtu.be/..."
+        "Lien non reconnu. Collez une URL http(s) complète (youtube.com, tiktok.com, facebook.com...)."
       );
       return;
     }
@@ -37,7 +37,7 @@ export function UrlAnalyzer({ loading, onAnalyze, error }: UrlAnalyzerProps) {
       if (text) {
         setUrl(text.trim());
         setLocalError(null);
-        if (isValidYouTubeUrl(text.trim())) {
+        if (isValidMediaUrl(text.trim())) {
           onAnalyze(text.trim());
         }
       }
@@ -63,7 +63,7 @@ export function UrlAnalyzer({ loading, onAnalyze, error }: UrlAnalyzerProps) {
               setUrl(e.target.value);
               if (localError) setLocalError(null);
             }}
-            placeholder="Collez n'importe quel lien YouTube (vidéo, Short, 4K/8K, live, podcast 10h)..."
+            placeholder="Collez n'importe quel lien vidéo (YouTube, Facebook, TikTok, Instagram, X...)"
             className="w-full bg-transparent px-3 py-3 text-sm sm:text-base text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
           />
           {url && (

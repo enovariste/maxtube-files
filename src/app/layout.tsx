@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "MaxTube — Téléchargeur YouTube illimité en local",
+  title: "MaxTube — Téléchargeur vidéo multi-sites illimité en local",
   description:
-    "Téléchargez toutes sortes de vidéos YouTube (Shorts, 1080p, 4K, 8K, vidéos longues, audio MP3/M4A/WAV) quelle que soit leur taille et enregistrez-les en local.",
+    "Téléchargez des vidéos depuis YouTube, Facebook, TikTok, Instagram et des milliers d'autres sites supportés par yt-dlp (1080p, 4K, 8K, audio MP3/M4A/WAV), quelle que soit leur taille, en local.",
 };
 
 export default function RootLayout({

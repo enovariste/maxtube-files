@@ -60,11 +60,11 @@ export function sanitizeFilename(name: string): string {
     .replace(/[. ]+$/g, "")
     .trim();
 
-  if (!cleaned) return "youtube-video";
+  if (!cleaned) return "video";
   return cleaned.slice(0, 140).trim();
 }
 
-export function normalizeYouTubeUrl(input: string): string {
+export function normalizeMediaUrl(input: string): string {
   const trimmed = input.trim();
   if (!trimmed) return "";
   if (!/^https?:\/\//i.test(trimmed)) {
@@ -73,39 +73,16 @@ export function normalizeYouTubeUrl(input: string): string {
   return trimmed;
 }
 
-export function isValidYouTubeUrl(input: string): boolean {
-  const normalized = normalizeYouTubeUrl(input);
+export function isValidMediaUrl(input: string): boolean {
+  const normalized = normalizeMediaUrl(input);
   if (!normalized) return false;
 
   try {
     const parsed = new URL(normalized);
-    const host = parsed.hostname.toLowerCase();
-    const validHosts = [
-      "youtube.com",
-      "www.youtube.com",
-      "m.youtube.com",
-      "music.youtube.com",
-      "youtu.be",
-      "www.youtu.be",
-      "youtube-nocookie.com",
-      "www.youtube-nocookie.com",
-    ];
-    if (!validHosts.includes(host)) return false;
-
-    if (host.includes("youtu.be")) {
-      return parsed.pathname.length > 1;
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return false;
     }
-
-    if (parsed.pathname === "/watch") {
-      return Boolean(parsed.searchParams.get("v"));
-    }
-
-    return (
-      parsed.pathname.startsWith("/shorts/") ||
-      parsed.pathname.startsWith("/live/") ||
-      parsed.pathname.startsWith("/embed/") ||
-      parsed.pathname.startsWith("/playlist")
-    );
+    return Boolean(parsed.hostname) && parsed.hostname.includes(".");
   } catch {
     return false;
   }

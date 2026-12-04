@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { resolveYtDlp } from "./binaries";
-import { normalizeYouTubeUrl } from "./formatters";
+import { normalizeMediaUrl } from "./formatters";
 
 const execFileAsync = promisify(execFile);
 
@@ -84,6 +84,7 @@ interface YtDlpJsonOutput {
   title?: string;
   uploader?: string;
   channel?: string;
+  creator?: string;
   channel_url?: string;
   uploader_url?: string;
   duration?: number;
@@ -137,7 +138,7 @@ function scoreVideoCodec(vcodec: string): number {
 }
 
 export async function fetchVideoInfo(rawUrl: string): Promise<VideoInfo> {
-  const url = normalizeYouTubeUrl(rawUrl);
+  const url = normalizeMediaUrl(rawUrl);
   const ytdlp = await resolveYtDlp();
   if (!ytdlp.available) {
     throw new Error(
@@ -163,16 +164,21 @@ export async function fetchVideoInfo(rawUrl: string): Promise<VideoInfo> {
     stdout = result.stdout;
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : "Impossible d'analyser cette URL YouTube.";
-    if (message.includes("Video unavailable")) {
+      err instanceof Error ? err.message : "Impossible d'analyser cette URL.";
+    if (message.includes("Video unavailable") || message.includes("is private")) {
       throw new Error("Cette vidéo est indisponible ou privée.");
     }
-    if (message.includes("Sign in to confirm")) {
+    if (message.includes("Sign in to confirm") || message.includes("login required")) {
       throw new Error(
-        "YouTube demande une vérification/connexion pour cette vidéo."
+        "Le site demande une vérification ou une connexion pour cette vidéo."
       );
     }
-    throw new Error(`Erreur lors de l'analyse YouTube : ${message}`);
+    if (message.includes("Unsupported URL")) {
+      throw new Error(
+        "Ce site n'est pas pris en charge par yt-dlp. Essayez un autre lien."
+      );
+    }
+    throw new Error(`Erreur lors de l'analyse de la vidéo : ${message}`);
   }
 
   const data = JSON.parse(stdout) as YtDlpJsonOutput;
@@ -298,7 +304,7 @@ export async function fetchVideoInfo(rawUrl: string): Promise<VideoInfo> {
     });
   }
 
-  // Fallback preset if YouTube returned only a combined stream without height metadata
+  // Fallback preset if the extractor returned only a combined stream without height metadata
   if (presets.length === 0) {
     presets.push({
       id: "video-best",
@@ -361,7 +367,7 @@ export async function fetchVideoInfo(rawUrl: string): Promise<VideoInfo> {
       mode: "audio",
       label: "OPUS Original",
       badge: "OPUS",
-      description: "Qualité audio YouTube d'origine maximale",
+      description: "Qualité audio d'origine maximale sans ré-encodage",
       height: null,
       fps: null,
       ext: "opus",
@@ -400,8 +406,8 @@ export async function fetchVideoInfo(rawUrl: string): Promise<VideoInfo> {
   return {
     id: data.id || "",
     url: data.webpage_url || url,
-    title: data.title || "Vidéo YouTube",
-    channel: data.channel || data.uploader || "Chaîne YouTube",
+    title: data.title || "Vidéo",
+    channel: data.channel || data.uploader || data.creator || "Inconnu",
     channelUrl: data.channel_url || data.uploader_url || null,
     duration,
     viewCount: typeof data.view_count === "number" ? data.view_count : null,
@@ -409,7 +415,17 @@ export async function fetchVideoInfo(rawUrl: string): Promise<VideoInfo> {
     thumbnail: bestThumb,
     isLive: Boolean(data.is_live),
     wasLive: Boolean(data.was_live),
-    isShort: url.includes("/shorts/"),
+    isShort: (() => {
+      try {
+        const host = new URL(url).hostname.toLowerCase();
+        return (
+          (host.includes("youtube.com") || host === "youtu.be") &&
+          url.includes("/shorts/")
+        );
+      } catch {
+        return false;
+      }
+    })(),
     presets,
     audioPresets,
     rawFormats,

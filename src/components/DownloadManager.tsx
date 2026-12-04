@@ -213,17 +213,16 @@ function JobRow({
       <div className="space-y-1.5">
         <div className="h-2 w-full rounded-full bg-zinc-950 overflow-hidden border border-zinc-800/80">
           <div
-            className={`h-full transition-all duration-300 ${
-              job.status === "completed"
+            className={`h-full transition-all duration-300 ${job.status === "completed"
                 ? "bg-emerald-500"
                 : job.status === "error"
-                ? "bg-red-500"
-                : job.status === "cancelled"
-                ? "bg-zinc-600"
-                : job.status === "merging"
-                ? "bg-amber-500 animate-pulse"
-                : "bg-gradient-to-r from-rose-600 to-red-500"
-            }`}
+                  ? "bg-red-500"
+                  : job.status === "cancelled"
+                    ? "bg-zinc-600"
+                    : job.status === "merging"
+                      ? "bg-amber-500 animate-pulse"
+                      : "bg-gradient-to-r from-rose-600 to-red-500"
+              }`}
             style={{
               width: `${job.status === "completed" ? 100 : Math.max(2, job.progress)}%`,
             }}
@@ -275,7 +274,7 @@ export function DownloadManager({
     return (
       <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-8 text-center">
         <p className="text-sm text-zinc-400">
-          Aucun téléchargement pour le moment. Collez une URL YouTube ci-dessus pour démarrer.
+          Aucun téléchargement pour le moment. Collez une URL vidéo ci-dessus pour démarrer.
         </p>
       </div>
     );
