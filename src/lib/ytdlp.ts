@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { resolveYtDlp } from "./binaries";
-import { normalizeMediaUrl } from "./formatters";
+import { normalizeMediaUrl, type CookiesBrowser } from "./formatters";
 
 const execFileAsync = promisify(execFile);
 
@@ -137,7 +137,10 @@ function scoreVideoCodec(vcodec: string): number {
   return 0;
 }
 
-export async function fetchVideoInfo(rawUrl: string): Promise<VideoInfo> {
+export async function fetchVideoInfo(
+  rawUrl: string,
+  cookiesBrowser?: CookiesBrowser | null
+): Promise<VideoInfo> {
   const url = normalizeMediaUrl(rawUrl);
   const ytdlp = await resolveYtDlp();
   if (!ytdlp.available) {
@@ -152,8 +155,11 @@ export async function fetchVideoInfo(rawUrl: string): Promise<VideoInfo> {
     "--no-warnings",
     "--no-playlist",
     "--skip-download",
-    url,
   ];
+  if (cookiesBrowser) {
+    args.push("--cookies-from-browser", cookiesBrowser);
+  }
+  args.push(url);
 
   let stdout = "";
   try {
@@ -168,9 +174,17 @@ export async function fetchVideoInfo(rawUrl: string): Promise<VideoInfo> {
     if (message.includes("Video unavailable") || message.includes("is private")) {
       throw new Error("Cette vidéo est indisponible ou privée.");
     }
-    if (message.includes("Sign in to confirm") || message.includes("login required")) {
+    if (message.includes("Sign in to confirm") || message.includes("login required") || message.includes("only works when logged-in")) {
+      const hint = cookiesBrowser
+        ? ""
+        : " Activez l'option « cookies du navigateur » ci-dessous si vous êtes connecté sur ce site.";
       throw new Error(
-        "Le site demande une vérification ou une connexion pour cette vidéo."
+        `Le site demande une vérification ou une connexion pour cette vidéo.${hint}`
+      );
+    }
+    if (message.includes("cookie")) {
+      throw new Error(
+        `Impossible de lire les cookies du navigateur (${cookiesBrowser}). Fermez complètement le navigateur puis réessayez, ou choisissez un autre navigateur.`
       );
     }
     if (message.includes("Unsupported URL")) {

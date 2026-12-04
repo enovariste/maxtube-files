@@ -88,3 +88,30 @@ export function isValidMediaUrl(input: string): boolean {
   }
 }
 
+export type CookiesBrowser =
+  | "chrome"
+  | "firefox"
+  | "edge"
+  | "brave"
+  | "opera"
+  | "vivaldi";
+
+export const COOKIES_BROWSERS = new Set<CookiesBrowser>([
+  "chrome",
+  "firefox",
+  "edge",
+  "brave",
+  "opera",
+  "vivaldi",
+]);
+
+export function normalizeCookiesBrowser(
+  input: unknown
+): CookiesBrowser | null {
+  if (typeof input !== "string") return null;
+  const value = input.trim().toLowerCase();
+  return COOKIES_BROWSERS.has(value as CookiesBrowser)
+    ? (value as CookiesBrowser)
+    : null;
+}
+

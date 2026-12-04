@@ -3,7 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, execFile, type ChildProcess } from "node:child_process";
 import { ensureDirectory, getDefaultDownloadDir, resolveFfmpeg, resolveYtDlp } from "./binaries";
-import { normalizeMediaUrl, sanitizeFilename } from "./formatters";
+import {
+  normalizeMediaUrl,
+  sanitizeFilename,
+  type CookiesBrowser,
+} from "./formatters";
 
 export type JobStatus =
   | "queued"
@@ -27,6 +31,7 @@ export interface DownloadJob {
   qualityLabel: string;
   container: OutputContainer;
   formatSelector: string;
+  cookiesFromBrowser: CookiesBrowser | null;
   outputDir: string;
   filePath: string | null;
   fileName: string | null;
@@ -55,6 +60,7 @@ export interface CreateDownloadRequest {
   container: OutputContainer;
   formatSelector: string;
   outputDir?: string;
+  cookiesFromBrowser?: CookiesBrowser | null;
 }
 
 type JobListener = (job: DownloadJob) => void;
@@ -257,6 +263,7 @@ export async function startDownloadJob(req: CreateDownloadRequest): Promise<Down
     qualityLabel: req.qualityLabel,
     container: req.container,
     formatSelector: req.formatSelector,
+    cookiesFromBrowser: req.cookiesFromBrowser ?? null,
     outputDir: targetDir,
     filePath: null,
     fileName: null,
@@ -322,6 +329,10 @@ export async function startDownloadJob(req: CreateDownloadRequest): Promise<Down
     if (req.container === "mp4" || req.container === "mkv" || req.container === "webm") {
       args.push("--merge-output-format", req.container);
     }
+  }
+
+  if (req.cookiesFromBrowser) {
+    args.push("--cookies-from-browser", req.cookiesFromBrowser);
   }
 
   args.push("-o", outputTemplate, url);

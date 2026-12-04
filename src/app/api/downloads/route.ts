@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isValidMediaUrl } from "@/lib/formatters";
+import { isValidMediaUrl, normalizeCookiesBrowser } from "@/lib/formatters";
 import {
   listJobs,
   startDownloadJob,
@@ -55,6 +55,7 @@ export async function POST(req: NextRequest) {
       container,
       formatSelector: body.formatSelector || "bestvideo+bestaudio/best",
       outputDir: body.outputDir,
+      cookiesFromBrowser: normalizeCookiesBrowser(body.cookiesFromBrowser),
     });
 
     return NextResponse.json({ job }, { status: 201 });

@@ -1,16 +1,34 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Search, ClipboardPaste, X, Loader2, Sparkles } from "lucide-react";
+import { Search, ClipboardPaste, X, Loader2, Sparkles, Cookie } from "lucide-react";
 import { isValidMediaUrl } from "@/lib/formatters";
 
 interface UrlAnalyzerProps {
   loading: boolean;
   onAnalyze: (url: string) => void;
   error: string | null;
+  cookiesBrowser: string;
+  onCookiesBrowserChange: (value: string) => void;
 }
 
-export function UrlAnalyzer({ loading, onAnalyze, error }: UrlAnalyzerProps) {
+const BROWSER_OPTIONS = [
+  { value: "none", label: "Aucun (accès public)" },
+  { value: "chrome", label: "Chrome" },
+  { value: "firefox", label: "Firefox" },
+  { value: "edge", label: "Edge" },
+  { value: "brave", label: "Brave" },
+  { value: "opera", label: "Opera" },
+  { value: "vivaldi", label: "Vivaldi" },
+];
+
+export function UrlAnalyzer({
+  loading,
+  onAnalyze,
+  error,
+  cookiesBrowser,
+  onCookiesBrowserChange,
+}: UrlAnalyzerProps) {
   const [url, setUrl] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -110,6 +128,28 @@ export function UrlAnalyzer({ loading, onAnalyze, error }: UrlAnalyzerProps) {
           </button>
         </div>
       </form>
+
+      <div className="flex items-center gap-2 px-1 text-xs text-zinc-500">
+        <Cookie className="w-3.5 h-3.5 shrink-0" />
+        <label htmlFor="cookies-browser" className="shrink-0">
+          Cookies navigateur :
+        </label>
+        <select
+          id="cookies-browser"
+          value={cookiesBrowser}
+          onChange={(e) => onCookiesBrowserChange(e.target.value)}
+          className="bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-1 text-xs text-zinc-300 focus:outline-none focus:border-rose-500/60 cursor-pointer"
+        >
+          {BROWSER_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        <span className="hidden sm:inline truncate">
+          pour les sites exigeant une connexion (Vimeo, Facebook privé...)
+        </span>
+      </div>
 
       {displayError && (
         <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm text-red-200">

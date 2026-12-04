@@ -12,6 +12,7 @@ import type { VideoInfo } from "@/lib/ytdlp";
 import type { DownloadJob, OutputContainer } from "@/lib/jobs";
 
 const STORAGE_DIR_KEY = "maxtube.outputDir";
+const STORAGE_COOKIES_KEY = "maxtube.cookiesBrowser";
 
 export default function HomePage() {
   const [capabilities, setCapabilities] = useState<SystemCapabilities | null>(null);
@@ -20,6 +21,11 @@ export default function HomePage() {
     typeof window === "undefined"
       ? ""
       : localStorage.getItem(STORAGE_DIR_KEY) || ""
+  );
+  const [cookiesBrowser, setCookiesBrowser] = useState(() =>
+    typeof window === "undefined"
+      ? "none"
+      : localStorage.getItem(STORAGE_COOKIES_KEY) || "none"
   );
 
   const [analyzing, setAnalyzing] = useState(false);
@@ -76,6 +82,17 @@ export default function HomePage() {
     loadCapabilities(newDir);
   };
 
+  const handleCookiesBrowserChange = (value: string) => {
+    setCookiesBrowser(value);
+    if (typeof window !== "undefined") {
+      if (value && value !== "none") {
+        localStorage.setItem(STORAGE_COOKIES_KEY, value);
+      } else {
+        localStorage.removeItem(STORAGE_COOKIES_KEY);
+      }
+    }
+  };
+
   const handleAnalyze = async (url: string) => {
     setAnalyzing(true);
     setAnalyzeError(null);
@@ -83,7 +100,11 @@ export default function HomePage() {
       const res = await fetch("/api/info", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({
+          url,
+          cookiesFromBrowser:
+            cookiesBrowser !== "none" ? cookiesBrowser : undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -124,6 +145,8 @@ export default function HomePage() {
           container: payload.container,
           formatSelector: payload.formatSelector,
           outputDir: outputDir || undefined,
+          cookiesFromBrowser:
+            cookiesBrowser !== "none" ? cookiesBrowser : undefined,
         }),
       });
       const data = await res.json();
@@ -192,6 +215,7 @@ export default function HomePage() {
         container: job.container,
         formatSelector: job.formatSelector,
         outputDir: job.outputDir,
+        cookiesFromBrowser: job.cookiesFromBrowser ?? undefined,
       }),
     });
     if (res.ok) {
@@ -249,6 +273,8 @@ export default function HomePage() {
         loading={analyzing}
         onAnalyze={handleAnalyze}
         error={analyzeError}
+        cookiesBrowser={cookiesBrowser}
+        onCookiesBrowserChange={handleCookiesBrowserChange}
       />
 
       {/* Analyzed Video Card */}
