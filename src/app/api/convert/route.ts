@@ -1,0 +1,43 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  listConversionJobs,
+  startConversionJob,
+  type CreateConversionRequest,
+} from "@/lib/converter";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  return NextResponse.json({ jobs: listConversionJobs() });
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = (await req.json()) as Partial<CreateConversionRequest>;
+
+    if (!body.filePath || typeof body.filePath !== "string") {
+      return NextResponse.json(
+        { error: "Chemin du fichier vidéo requis." },
+        { status: 400 }
+      );
+    }
+
+    const job = await startConversionJob({
+      filePath: body.filePath,
+      bitrateKbps: body.bitrateKbps,
+    });
+
+    return NextResponse.json({ job }, { status: 201 });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Impossible de démarrer la conversion.",
+      },
+      { status: 500 }
+    );
+  }
+}

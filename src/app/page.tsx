@@ -6,6 +6,7 @@ import { SystemStatusBar } from "@/components/SystemStatusBar";
 import { UrlAnalyzer } from "@/components/UrlAnalyzer";
 import { VideoPreview } from "@/components/VideoPreview";
 import { DownloadManager } from "@/components/DownloadManager";
+import { ConvertPanel } from "@/components/ConvertPanel";
 import type { SystemCapabilities } from "@/lib/binaries";
 import type { VideoInfo } from "@/lib/ytdlp";
 import type { DownloadJob, OutputContainer } from "@/lib/jobs";
@@ -259,6 +260,9 @@ export default function HomePage() {
           onStartDownload={handleStartDownload}
         />
       )}
+
+      {/* Local Video → MP3 Converter */}
+      <ConvertPanel />
 
       {/* Active & Past Downloads */}
       <DownloadManager
