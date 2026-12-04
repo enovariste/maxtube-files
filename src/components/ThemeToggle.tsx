@@ -21,10 +21,11 @@ export function ThemeToggle() {
       onClick={toggle}
       title="Basculer entre thème sombre et clair"
       aria-label="Basculer le thème"
-      className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 transition-colors cursor-pointer"
+      className="inline-flex items-center gap-2 px-3.5 h-10 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 transition-colors cursor-pointer"
     >
       <Sun className="w-4 h-4 theme-icon-dark" />
       <Moon className="w-4 h-4 theme-icon-light" />
+      <span className="text-xs font-semibold tracking-wide">Thème</span>
     </button>
   );
 }

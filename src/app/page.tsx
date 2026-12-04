@@ -8,6 +8,7 @@ import { VideoPreview } from "@/components/VideoPreview";
 import { DownloadManager } from "@/components/DownloadManager";
 import { ConvertPanel } from "@/components/ConvertPanel";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import type { SystemCapabilities } from "@/lib/binaries";
 import type { VideoInfo } from "@/lib/ytdlp";
 import type { DownloadJob, OutputContainer } from "@/lib/jobs";
@@ -302,6 +303,25 @@ export default function HomePage() {
         onCancel={handleCancelJob}
         onDelete={handleDeleteJob}
       />
+
+      {/* Footer */}
+      <footer className="pt-6 mt-4 border-t border-zinc-800/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
+        <p>
+          MaxTube — Téléchargement & conversion 100% locaux via yt-dlp et FFmpeg.
+        </p>
+        <a
+          href="https://wa.me/221709540764"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 text-emerald-500 hover:text-emerald-400 transition-colors"
+        >
+          <span className="w-2 h-2 rounded-full bg-[#25D366]" />
+          Support WhatsApp : +221 77 954 07 64
+        </a>
+      </footer>
+
+      {/* Floating WhatsApp Button */}
+      <WhatsAppButton />
     </main>
   );
 }
