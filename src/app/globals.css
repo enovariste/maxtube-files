@@ -20,3 +20,71 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans);
 }
+
+/* ===== Thème clair ===== */
+/* Remappe la palette zinc de Tailwind v4 : toutes les utilitaires
+   bg-/text-/border-zinc-* suivent automatiquement. */
+.light {
+  color-scheme: light;
+  --foreground: #18181b;
+  --color-zinc-50: #09090b;
+  --color-zinc-100: #18181b;
+  --color-zinc-200: #27272a;
+  --color-zinc-300: #3f3f46;
+  --color-zinc-400: #52525b;
+  --color-zinc-500: #71717a;
+  --color-zinc-600: #a1a1aa;
+  --color-zinc-700: #d4d4d8;
+  --color-zinc-800: #e4e4e7;
+  --color-zinc-900: #f4f4f5;
+  --color-zinc-950: #ffffff;
+}
+
+.light body {
+  background: radial-gradient(circle at top center, rgba(225, 29, 72, 0.05), transparent 45%),
+    #fafafa;
+}
+
+/* Accents : assombrir les teintes claires illisibles sur fond clair */
+.light .text-amber-300,
+.light .text-amber-400 {
+  color: #b45309;
+}
+
+.light .text-emerald-300,
+.light .text-emerald-400 {
+  color: #047857;
+}
+
+.light .text-red-200,
+.light .text-red-300,
+.light .text-red-400 {
+  color: #b91c1c;
+}
+
+.light .text-rose-200,
+.light .text-rose-400 {
+  color: #be123c;
+}
+
+.light .text-sky-400 {
+  color: #0369a1;
+}
+
+/* text-zinc-950 est utilisé sur fond amber/orange : le garder sombre */
+.light .text-zinc-950 {
+  color: #18181b;
+}
+
+/* Icônes du bouton de thème */
+.theme-icon-light {
+  display: none;
+}
+
+.light .theme-icon-light {
+  display: block;
+}
+
+.light .theme-icon-dark {
+  display: none;
+}

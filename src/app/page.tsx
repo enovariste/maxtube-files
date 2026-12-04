@@ -7,6 +7,7 @@ import { UrlAnalyzer } from "@/components/UrlAnalyzer";
 import { VideoPreview } from "@/components/VideoPreview";
 import { DownloadManager } from "@/components/DownloadManager";
 import { ConvertPanel } from "@/components/ConvertPanel";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { SystemCapabilities } from "@/lib/binaries";
 import type { VideoInfo } from "@/lib/ytdlp";
 import type { DownloadJob, OutputContainer } from "@/lib/jobs";
@@ -256,6 +257,7 @@ export default function HomePage() {
               <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
               100% Local
             </span>
+            <ThemeToggle />
           </div>
         </div>
 
