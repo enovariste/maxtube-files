@@ -8,7 +8,7 @@ import { VideoPreview } from "@/components/VideoPreview";
 import { DownloadManager } from "@/components/DownloadManager";
 import { ConvertPanel } from "@/components/ConvertPanel";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { WhatsAppWidget } from "@/components/WhatsAppWidget";
 import type { SystemCapabilities } from "@/lib/binaries";
 import type { VideoInfo } from "@/lib/ytdlp";
 import type { DownloadJob, OutputContainer } from "@/lib/jobs";
@@ -316,12 +316,12 @@ export default function HomePage() {
           className="inline-flex items-center gap-1.5 text-emerald-500 hover:text-emerald-400 transition-colors"
         >
           <span className="w-2 h-2 rounded-full bg-[#25D366]" />
-          Support WhatsApp : +221 77 954 07 64
+          Support WhatsApp : +221 70 954 07 64
         </a>
       </footer>
 
-      {/* Floating WhatsApp Button */}
-      <WhatsAppButton />
+      {/* Floating WhatsApp Chat Widget */}
+      <WhatsAppWidget />
     </main>
   );
 }
