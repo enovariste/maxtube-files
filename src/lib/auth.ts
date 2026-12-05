@@ -13,7 +13,8 @@ export interface UserRecord {
   id: string;
   username: string;
   email: string | null;
-  passwordHash: string; // "salt:hash" en hexadécimal
+  avatarUrl?: string | null;
+  passwordHash: string; // "salt:hash" en hexadécimal ou hash bcrypt
   isAdmin: boolean;
   isBlocked?: boolean;
   createdAt: string;
@@ -25,6 +26,7 @@ export interface PublicUser {
   id: string;
   username: string;
   email: string | null;
+  avatarUrl?: string | null;
   isAdmin: boolean;
   isBlocked: boolean;
   createdAt: string;
@@ -59,6 +61,7 @@ function toPublic(user: UserRecord): PublicUser {
     id: user.id,
     username: user.username,
     email: user.email,
+    avatarUrl: user.avatarUrl ?? null,
     isAdmin: user.isAdmin,
     isBlocked: user.isBlocked === true,
     createdAt: user.createdAt,
@@ -198,6 +201,73 @@ export function listUsers(): PublicUser[] {
  */
 export function getUserById(id: string): UserRecord | null {
   return loadUsers().find((u) => u.id === id) || null;
+}
+
+export interface GoogleProfile {
+  sub: string;
+  email: string;
+  name?: string;
+  picture?: string;
+}
+
+/**
+ * Connecte un utilisateur via son compte Google : rattache le compte
+ * existant par e-mail ou en crée un nouveau (sans mot de passe local).
+ */
+export function findOrCreateGoogleUser(profile: GoogleProfile): {
+  user: PublicUser;
+  token: string;
+} {
+  const email = profile.email.toLowerCase();
+  const users = loadUsers();
+  const now = new Date().toISOString();
+
+  const user = users.find((u) => u.email?.toLowerCase() === email);
+
+  if (user) {
+    if (profile.picture && user.avatarUrl !== profile.picture) {
+      user.avatarUrl = profile.picture;
+    }
+    user.sessionToken = crypto.randomBytes(32).toString("hex");
+    user.lastLoginAt = now;
+    saveUsers(users);
+    return { user: toPublic(user), token: user.sessionToken };
+  }
+
+  const base =
+    (profile.name || email.split("@")[0])
+      .toLowerCase()
+      .replace(/[^a-z0-9_.-]/g, "")
+      .replace(/^[-.]+|[-.]+$/g, "")
+      .slice(0, 20) || "user";
+
+  let username = base;
+  let suffix = 1;
+  while (
+    users.some((u) => u.username.toLowerCase() === username.toLowerCase())
+  ) {
+    suffix += 1;
+    username = `${base}${suffix}`;
+  }
+
+  const sessionToken = crypto.randomBytes(32).toString("hex");
+  const record: UserRecord = {
+    id: crypto.randomUUID(),
+    username,
+    email,
+    avatarUrl: profile.picture || null,
+    passwordHash: hashPassword(crypto.randomBytes(24).toString("hex")), // inutilisable
+    isAdmin: false,
+    isBlocked: false,
+    createdAt: now,
+    lastLoginAt: now,
+    sessionToken,
+  };
+
+  users.push(record);
+  saveUsers(users);
+
+  return { user: toPublic(record), token: sessionToken };
 }
 
 export function setUserPassword(id: string, newPassword: string): boolean {

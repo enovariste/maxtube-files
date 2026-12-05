@@ -1,12 +1,18 @@
 import Link from "next/link";
 import { AuthForm } from "@/components/AuthForm";
-import { Youtube } from "lucide-react";
+import { Youtube, AlertCircle } from "lucide-react";
 
 export const metadata = {
   title: "Connexion — MaxTube",
 };
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+
   return (
     <main className="flex-1 w-full flex flex-col items-center justify-center px-4 py-12 gap-8">
       <Link href="/" className="flex items-center gap-3 group">
@@ -27,6 +33,13 @@ export default function LoginPage() {
           Connectez-vous pour continuer à télécharger.
         </p>
       </div>
+
+      {error && (
+        <p className="w-full max-w-sm text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-xl px-3.5 py-2.5 flex items-center gap-1.5">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          {error}
+        </p>
+      )}
 
       <AuthForm mode="login" />
     </main>
