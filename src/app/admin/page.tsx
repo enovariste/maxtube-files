@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Shield, ShieldAlert, Youtube } from "lucide-react";
+import { Shield, Youtube } from "lucide-react";
 import {
   ensureBootstrapAdmin,
   getSessionUser,
@@ -67,17 +67,6 @@ export default async function AdminPage() {
 
       {/* Tableau temps réel : stats + comptes */}
       <AdminUsersBoard initialUsers={users} />
-
-      <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-4 flex items-start gap-3">
-        <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-        <p className="text-xs text-amber-200/90 leading-relaxed">
-          Les comptes administrateurs sont créés via les variables
-          d&apos;environnement <code>MAXTUBE_ADMIN_USERNAME</code> et{" "}
-          <code>MAXTUBE_ADMIN_PASSWORD</code> — jamais via le formulaire
-          public. Les mots de passe sont stockés sous forme de hash
-          (scrypt ou bcrypt) et les sessions expirent après 30 jours.
-        </p>
-      </div>
 
       <WhatsAppWidget />
     </main>
