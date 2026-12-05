@@ -8,7 +8,7 @@ import {
   Infinity as InfinityIcon,
   HardDriveDownload,
   Shield,
-  LogOut,
+  User,
 } from "lucide-react";
 import { SystemStatusBar } from "@/components/SystemStatusBar";
 import { UrlAnalyzer } from "@/components/UrlAnalyzer";
@@ -16,6 +16,7 @@ import { VideoPreview } from "@/components/VideoPreview";
 import { DownloadManager } from "@/components/DownloadManager";
 import { ConvertPanel } from "@/components/ConvertPanel";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LogoutButton } from "@/components/LogoutButton";
 import { WhatsAppWidget } from "@/components/WhatsAppWidget";
 import type { SystemCapabilities } from "@/lib/binaries";
 import type { VideoInfo } from "@/lib/ytdlp";
@@ -85,12 +86,6 @@ export function DownloaderApp({ username, isAdmin }: DownloaderAppProps) {
       loadJobs();
     });
   }, [loadCapabilities, loadJobs]);
-
-  const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/");
-    router.refresh();
-  };
 
   const handleChangeOutputDir = (newDir: string) => {
     setOutputDir(newDir);
@@ -286,7 +281,11 @@ export function DownloaderApp({ username, isAdmin }: DownloaderAppProps) {
               <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
               100% Local
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-200">
+            <span
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-200"
+              title={`Connecté en tant que ${username}`}
+            >
+              <User className="w-3.5 h-3.5 text-rose-400" />
               {username}
             </span>
             {isAdmin && (
@@ -299,15 +298,7 @@ export function DownloaderApp({ username, isAdmin }: DownloaderAppProps) {
                 Admin
               </a>
             )}
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Se déconnecter"
-              aria-label="Se déconnecter"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition-colors cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            <LogoutButton />
             <ThemeToggle />
           </div>
         </div>

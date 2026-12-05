@@ -1,19 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cancelDownloadJob, deleteDownloadJob, getJob } from "@/lib/jobs";
+import { cancelDownloadJob, deleteDownloadJob, getJobForUser } from "@/lib/jobs";
+import { getSessionUser } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+async function requireJob(
+  id: string
+): Promise<{ job: ReturnType<typeof getJobForUser> } | NextResponse> {
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json({ error: "Connexion requise." }, { status: 401 });
+  }
+  const job = getJobForUser(id, user);
+  if (!job) {
+    return NextResponse.json({ error: "Tâche introuvable." }, { status: 404 });
+  }
+  return { job };
+}
 
 export async function GET(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const job = getJob(id);
-  if (!job) {
-    return NextResponse.json({ error: "Tâche introuvable." }, { status: 404 });
-  }
-  return NextResponse.json({ job });
+  const result = await requireJob(id);
+  if (result instanceof NextResponse) return result;
+  return NextResponse.json({ job: result.job });
 }
 
 export async function POST(
@@ -21,6 +34,9 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
+  const result = await requireJob(id);
+  if (result instanceof NextResponse) return result;
+
   const body = (await req.json().catch(() => ({}))) as { action?: string };
 
   if (body.action === "cancel") {
@@ -39,6 +55,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
+  const result = await requireJob(id);
+  if (result instanceof NextResponse) return result;
+
   const removeFile = req.nextUrl.searchParams.get("removeFile") === "1";
   const ok = deleteDownloadJob(id, removeFile);
   if (!ok) {
@@ -46,4 +65,3 @@ export async function DELETE(
   }
   return NextResponse.json({ ok: true });
 }
-

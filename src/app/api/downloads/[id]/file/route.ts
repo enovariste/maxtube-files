@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { NextRequest } from "next/server";
-import { getJob } from "@/lib/jobs";
+import { getJobForUser } from "@/lib/jobs";
+import { getSessionUser } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -61,7 +62,8 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const job = getJob(id);
+  const user = await getSessionUser();
+  const job = user ? getJobForUser(id, user) : null;
 
   if (!job || job.status !== "completed" || !job.filePath) {
     return new Response(

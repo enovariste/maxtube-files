@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { NextRequest } from "next/server";
-import { getConversionJob } from "@/lib/converter";
+import { getConversionJobForUser } from "@/lib/converter";
+import { getSessionUser } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,7 +61,8 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const job = getConversionJob(id);
+  const user = await getSessionUser();
+  const job = user ? getConversionJobForUser(id, user) : null;
 
   if (!job || job.status !== "completed" || !job.outputPath) {
     return new Response(

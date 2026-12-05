@@ -15,6 +15,7 @@ import {
   type PublicUser,
 } from "@/lib/auth";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LogoutButton } from "@/components/LogoutButton";
 import { WhatsAppWidget } from "@/components/WhatsAppWidget";
 
 export const runtime = "nodejs";
@@ -148,6 +149,10 @@ export default async function AdminPage() {
             <Youtube className="w-3.5 h-3.5 text-rose-400" />
             Retour à l&apos;app
           </a>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-200">
+            {user.username}
+          </span>
+          <LogoutButton />
           <ThemeToggle />
         </div>
       </header>

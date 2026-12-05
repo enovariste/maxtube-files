@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  listConversionJobs,
+  listConversionJobsForUser,
   startConversionJob,
   type CreateConversionRequest,
 } from "@/lib/converter";
@@ -10,7 +10,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  return NextResponse.json({ jobs: listConversionJobs() });
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: "Connexion requise." },
+      { status: 401 }
+    );
+  }
+  return NextResponse.json({ jobs: listConversionJobsForUser(user) });
 }
 
 export async function POST(req: NextRequest) {
@@ -35,6 +42,7 @@ export async function POST(req: NextRequest) {
     const job = await startConversionJob({
       filePath: body.filePath,
       bitrateKbps: body.bitrateKbps,
+      userId: sessionUser.id,
     });
 
     return NextResponse.json({ job }, { status: 201 });

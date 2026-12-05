@@ -21,6 +21,7 @@ export type OutputContainer = "mp4" | "mkv" | "webm" | "mp3" | "m4a" | "opus" | 
 
 export interface DownloadJob {
   id: string;
+  userId: string | null;
   url: string;
   videoId: string;
   title: string;
@@ -61,6 +62,7 @@ export interface CreateDownloadRequest {
   formatSelector: string;
   outputDir?: string;
   cookiesFromBrowser?: CookiesBrowser | null;
+  userId?: string | null;
 }
 
 type JobListener = (job: DownloadJob) => void;
@@ -181,6 +183,35 @@ export function getJob(id: string): DownloadJob | null {
   return getState().jobs.get(id) || null;
 }
 
+interface JobOwner {
+  id: string;
+  isAdmin: boolean;
+}
+
+function canAccessJob(job: DownloadJob | null, user: JobOwner | null): boolean {
+  if (!job || !user) return false;
+  if (job.userId === user.id) return true;
+  // Les jobs hérités sans propriétaire restent visibles par les admins
+  return job.userId === null && user.isAdmin;
+}
+
+export function listJobsForUser(user: JobOwner): DownloadJob[] {
+  const state = getState();
+  return Array.from(state.jobs.values())
+    .filter((j) => canAccessJob(j, user))
+    .sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+}
+
+export function getJobForUser(
+  id: string,
+  user: JobOwner | null
+): DownloadJob | null {
+  const job = getState().jobs.get(id) || null;
+  return canAccessJob(job, user) ? job : null;
+}
+
 export function subscribeToJob(id: string, cb: JobListener): () => void {
   const state = getState();
   let set = state.listeners.get(id);
@@ -253,6 +284,7 @@ export async function startDownloadJob(req: CreateDownloadRequest): Promise<Down
 
   const job: DownloadJob = {
     id,
+    userId: req.userId ?? null,
     url,
     videoId: req.videoId || "",
     title: req.title || "Vidéo",

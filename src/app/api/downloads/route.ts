@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isValidMediaUrl, normalizeCookiesBrowser } from "@/lib/formatters";
 import { getSessionUser } from "@/lib/auth";
 import {
-  listJobs,
+  listJobsForUser,
   startDownloadJob,
   type CreateDownloadRequest,
   type OutputContainer,
@@ -22,7 +22,14 @@ const ALLOWED_CONTAINERS = new Set<OutputContainer>([
 ]);
 
 export async function GET() {
-  return NextResponse.json({ jobs: listJobs() });
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json(
+      { error: "Connexion requise." },
+      { status: 401 }
+    );
+  }
+  return NextResponse.json({ jobs: listJobsForUser(user) });
 }
 
 export async function POST(req: NextRequest) {
@@ -65,6 +72,7 @@ export async function POST(req: NextRequest) {
       formatSelector: body.formatSelector || "bestvideo+bestaudio/best",
       outputDir: body.outputDir,
       cookiesFromBrowser: normalizeCookiesBrowser(body.cookiesFromBrowser),
+      userId: sessionUser.id,
     });
 
     return NextResponse.json({ job }, { status: 201 });

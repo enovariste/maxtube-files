@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { getJob, subscribeToJob } from "@/lib/jobs";
+import { getJobForUser, subscribeToJob } from "@/lib/jobs";
+import { getSessionUser } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,7 +10,8 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const initialJob = getJob(id);
+  const user = await getSessionUser();
+  const initialJob = user ? getJobForUser(id, user) : null;
 
   if (!initialJob) {
     return new Response(JSON.stringify({ error: "Tâche introuvable." }), {
@@ -92,4 +94,3 @@ export async function GET(
     },
   });
 }
-

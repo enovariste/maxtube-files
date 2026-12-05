@@ -14,6 +14,7 @@ export type ConversionStatus =
 
 export interface ConversionJob {
   id: string;
+  userId: string | null;
   sourcePath: string;
   sourceName: string;
   outputPath: string | null;
@@ -31,6 +32,7 @@ export interface ConversionJob {
 export interface CreateConversionRequest {
   filePath: string;
   bitrateKbps?: number;
+  userId?: string | null;
 }
 
 type JobListener = (job: ConversionJob) => void;
@@ -181,6 +183,34 @@ export function getConversionJob(id: string): ConversionJob | null {
   return getState().jobs.get(id) || null;
 }
 
+interface JobOwner {
+  id: string;
+  isAdmin: boolean;
+}
+
+function canAccessJob(job: ConversionJob | null, user: JobOwner | null): boolean {
+  if (!job || !user) return false;
+  if (job.userId === user.id) return true;
+  return job.userId === null && user.isAdmin;
+}
+
+export function listConversionJobsForUser(user: JobOwner): ConversionJob[] {
+  const state = getState();
+  return Array.from(state.jobs.values())
+    .filter((j) => canAccessJob(j, user))
+    .sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+}
+
+export function getConversionJobForUser(
+  id: string,
+  user: JobOwner | null
+): ConversionJob | null {
+  const job = getState().jobs.get(id) || null;
+  return canAccessJob(job, user) ? job : null;
+}
+
 export function subscribeToConversionJob(
   id: string,
   cb: JobListener
@@ -279,6 +309,7 @@ export async function startConversionJob(
 
   const job: ConversionJob = {
     id,
+    userId: req.userId ?? null,
     sourcePath: filePath,
     sourceName,
     outputPath: null,
