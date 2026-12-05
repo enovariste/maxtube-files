@@ -16,6 +16,7 @@ import {
 } from "@/lib/auth";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LogoutButton } from "@/components/LogoutButton";
+import { UserPasswordReset } from "@/components/UserPasswordReset";
 import { WhatsAppWidget } from "@/components/WhatsAppWidget";
 
 export const runtime = "nodejs";
@@ -68,6 +69,7 @@ function AccountsTable({
                 <th className="px-5 py-3 font-medium">E-mail</th>
                 <th className="px-5 py-3 font-medium">Créé le</th>
                 <th className="px-5 py-3 font-medium">Dernière connexion</th>
+                <th className="px-5 py-3 font-medium text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -95,6 +97,9 @@ function AccountsTable({
                   </td>
                   <td className="px-5 py-3 text-zinc-400 text-xs">
                     {formatDate(u.lastLoginAt)}
+                  </td>
+                  <td className="px-5 py-3 text-right">
+                    <UserPasswordReset userId={u.id} username={u.username} />
                   </td>
                 </tr>
               ))}

@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -70,6 +71,10 @@ function hashPassword(password: string): string {
 
 function verifyPassword(password: string, stored: string): boolean {
   try {
+    // Hash bcrypt externe ($2a$/$2b$) — ex. compte admin provisionné manuellement
+    if (stored.startsWith("$2")) {
+      return bcrypt.compareSync(password, stored);
+    }
     const [salt, hash] = stored.split(":");
     if (!salt || !hash) return false;
     const candidate = crypto.scryptSync(password, salt, 64);
@@ -184,6 +189,20 @@ export function listUsers(): PublicUser[] {
  * Appelé paresseusement : crée le compte s'il n'existe pas, et garantit
  * qu'il possède bien le rôle admin s'il existe déjà.
  */
+export function getUserById(id: string): UserRecord | null {
+  return loadUsers().find((u) => u.id === id) || null;
+}
+
+export function setUserPassword(id: string, newPassword: string): boolean {
+  if (newPassword.length < 6) return false;
+  const users = loadUsers();
+  const user = users.find((u) => u.id === id);
+  if (!user) return false;
+  user.passwordHash = hashPassword(newPassword);
+  saveUsers(users);
+  return true;
+}
+
 export function ensureBootstrapAdmin(): void {
   const username = process.env.MAXTUBE_ADMIN_USERNAME?.trim();
   const password = process.env.MAXTUBE_ADMIN_PASSWORD;
