@@ -1,0 +1,32 @@
+import { NextRequest, NextResponse } from "next/server";
+import { deleteUserAccount, getSessionUser } from "@/lib/auth";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function DELETE(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const admin = await getSessionUser();
+  if (!admin) {
+    return NextResponse.json({ error: "Connexion requise." }, { status: 401 });
+  }
+  if (!admin.isAdmin) {
+    return NextResponse.json(
+      { error: "Réservé aux administrateurs." },
+      { status: 403 }
+    );
+  }
+
+  const { id } = await context.params;
+  const ok = deleteUserAccount(id);
+  if (!ok) {
+    return NextResponse.json(
+      { error: "Suppression impossible : administrateur protégé ou utilisateur introuvable." },
+      { status: 403 }
+    );
+  }
+
+  return NextResponse.json({ ok: true });
+}

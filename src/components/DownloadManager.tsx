@@ -214,14 +214,14 @@ function JobRow({
         <div className="h-2 w-full rounded-full bg-zinc-950 overflow-hidden border border-zinc-800/80">
           <div
             className={`h-full transition-all duration-300 ${job.status === "completed"
-                ? "bg-emerald-500"
-                : job.status === "error"
-                  ? "bg-red-500"
-                  : job.status === "cancelled"
-                    ? "bg-zinc-600"
-                    : job.status === "merging"
-                      ? "bg-amber-500 animate-pulse"
-                      : "bg-gradient-to-r from-rose-600 to-red-500"
+              ? "bg-emerald-500"
+              : job.status === "error"
+                ? "bg-red-500"
+                : job.status === "cancelled"
+                  ? "bg-zinc-600"
+                  : job.status === "merging"
+                    ? "bg-amber-500 animate-pulse"
+                    : "bg-gradient-to-r from-rose-600 to-red-500"
               }`}
             style={{
               width: `${job.status === "completed" ? 100 : Math.max(2, job.progress)}%`,
@@ -283,8 +283,12 @@ export function DownloadManager({
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-zinc-200">
+        <h2 className="text-base font-semibold text-zinc-200 inline-flex items-center gap-2">
           Téléchargements & Enregistrements locaux ({jobs.length})
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px] font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            Temps réel
+          </span>
         </h2>
       </div>
 

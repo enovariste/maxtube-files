@@ -15,6 +15,7 @@ export interface UserRecord {
   email: string | null;
   passwordHash: string; // "salt:hash" en hexadécimal
   isAdmin: boolean;
+  isBlocked?: boolean;
   createdAt: string;
   lastLoginAt: string | null;
   sessionToken: string | null;
@@ -25,6 +26,7 @@ export interface PublicUser {
   username: string;
   email: string | null;
   isAdmin: boolean;
+  isBlocked: boolean;
   createdAt: string;
   lastLoginAt: string | null;
 }
@@ -58,6 +60,7 @@ function toPublic(user: UserRecord): PublicUser {
     username: user.username,
     email: user.email,
     isAdmin: user.isAdmin,
+    isBlocked: user.isBlocked === true,
     createdAt: user.createdAt,
     lastLoginAt: user.lastLoginAt,
   };
@@ -137,6 +140,7 @@ export function registerUser(input: RegisterInput): {
     email,
     passwordHash: hashPassword(input.password),
     isAdmin: false, // Les admins sont provisionnés via variables d'environnement
+    isBlocked: false,
     createdAt: now,
     lastLoginAt: now,
     sessionToken: token,
@@ -158,6 +162,9 @@ export function loginUser(username: string, password: string): {
   );
   if (!user || !verifyPassword(password, user.passwordHash)) {
     throw new Error("Nom d'utilisateur ou mot de passe incorrect.");
+  }
+  if (user.isBlocked) {
+    throw new Error("Ce compte a été bloqué par un administrateur.");
   }
 
   user.sessionToken = crypto.randomBytes(32).toString("hex");
@@ -203,6 +210,28 @@ export function setUserPassword(id: string, newPassword: string): boolean {
   return true;
 }
 
+export function setUserBlocked(id: string, blocked: boolean): boolean {
+  const users = loadUsers();
+  const user = users.find((u) => u.id === id);
+  // Les administrateurs ne peuvent jamais être bloqués
+  if (!user || user.isAdmin) return false;
+  user.isBlocked = blocked;
+  if (blocked) {
+    user.sessionToken = null; // Déconnexion immédiate
+  }
+  saveUsers(users);
+  return true;
+}
+
+export function deleteUserAccount(id: string): boolean {
+  const users = loadUsers();
+  const user = users.find((u) => u.id === id);
+  // Les administrateurs ne peuvent jamais être supprimés
+  if (!user || user.isAdmin) return false;
+  saveUsers(users.filter((u) => u.id !== id));
+  return true;
+}
+
 export function ensureBootstrapAdmin(): void {
   const username = process.env.MAXTUBE_ADMIN_USERNAME?.trim();
   const password = process.env.MAXTUBE_ADMIN_PASSWORD;
@@ -228,6 +257,7 @@ export function ensureBootstrapAdmin(): void {
     email: null,
     passwordHash: hashPassword(password),
     isAdmin: true,
+    isBlocked: false,
     createdAt: now,
     lastLoginAt: null,
     sessionToken: null,
@@ -240,7 +270,8 @@ export async function getSessionUser(): Promise<PublicUser | null> {
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const user = loadUsers().find((u) => u.sessionToken === token);
-  return user ? toPublic(user) : null;
+  if (!user || user.isBlocked) return null;
+  return toPublic(user);
 }
 
 export function setSessionCookie(res: NextResponse, token: string): void {
