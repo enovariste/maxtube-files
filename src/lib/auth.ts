@@ -131,7 +131,7 @@ export function registerUser(input: RegisterInput): {
     username,
     email,
     passwordHash: hashPassword(input.password),
-    isAdmin: users.length === 0, // Le premier compte devient administrateur
+    isAdmin: false, // Les admins sont provisionnés via variables d'environnement
     createdAt: now,
     lastLoginAt: now,
     sessionToken: token,
@@ -177,6 +177,43 @@ export function listUsers(): PublicUser[] {
     .sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
+}
+
+/**
+ * Provisionne le compte administrateur défini par variables d'environnement.
+ * Appelé paresseusement : crée le compte s'il n'existe pas, et garantit
+ * qu'il possède bien le rôle admin s'il existe déjà.
+ */
+export function ensureBootstrapAdmin(): void {
+  const username = process.env.MAXTUBE_ADMIN_USERNAME?.trim();
+  const password = process.env.MAXTUBE_ADMIN_PASSWORD;
+  if (!username || !password) return;
+
+  const users = loadUsers();
+  const existing = users.find(
+    (u) => u.username.toLowerCase() === username.toLowerCase()
+  );
+
+  if (existing) {
+    if (!existing.isAdmin) {
+      existing.isAdmin = true;
+      saveUsers(users);
+    }
+    return;
+  }
+
+  const now = new Date().toISOString();
+  users.push({
+    id: crypto.randomUUID(),
+    username,
+    email: null,
+    passwordHash: hashPassword(password),
+    isAdmin: true,
+    createdAt: now,
+    lastLoginAt: null,
+    sessionToken: null,
+  });
+  saveUsers(users);
 }
 
 export async function getSessionUser(): Promise<PublicUser | null> {

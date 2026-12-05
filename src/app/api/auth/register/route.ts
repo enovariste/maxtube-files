@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { registerUser, setSessionCookie } from "@/lib/auth";
+import {
+  ensureBootstrapAdmin,
+  registerUser,
+  setSessionCookie,
+} from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
+    ensureBootstrapAdmin();
     const body = (await req.json()) as {
       username?: string;
       email?: string;

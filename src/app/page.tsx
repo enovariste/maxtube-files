@@ -67,7 +67,7 @@ const STEPS = [
     step: "02",
     title: "Confirmez votre identité",
     description:
-      "Votre session est créée automatiquement. Le premier compte devient administrateur de la plateforme.",
+      "Votre session est créée automatiquement : vous accédez aussitôt à votre espace personnel.",
   },
   {
     icon: LogIn,
