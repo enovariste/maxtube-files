@@ -4,6 +4,7 @@ import {
   startConversionJob,
   type CreateConversionRequest,
 } from "@/lib/converter";
+import { getSessionUser } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +15,14 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) {
+      return NextResponse.json(
+        { error: "Connexion requise. Créez un compte gratuit pour convertir des vidéos." },
+        { status: 401 }
+      );
+    }
+
     const body = (await req.json()) as Partial<CreateConversionRequest>;
 
     if (!body.filePath || typeof body.filePath !== "string") {

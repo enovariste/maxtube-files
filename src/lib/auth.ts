@@ -1,0 +1,207 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { cookies } from "next/headers";
+import type { NextResponse } from "next/server";
+
+export const SESSION_COOKIE = "maxtube_session";
+const SESSION_MAX_AGE_SEC = 60 * 60 * 24 * 30; // 30 jours
+
+export interface UserRecord {
+  id: string;
+  username: string;
+  email: string | null;
+  passwordHash: string; // "salt:hash" en hexadécimal
+  isAdmin: boolean;
+  createdAt: string;
+  lastLoginAt: string | null;
+  sessionToken: string | null;
+}
+
+export interface PublicUser {
+  id: string;
+  username: string;
+  email: string | null;
+  isAdmin: boolean;
+  createdAt: string;
+  lastLoginAt: string | null;
+}
+
+const DATA_DIR = path.join(os.homedir(), ".maxtube");
+const USERS_PATH = path.join(DATA_DIR, "users.json");
+
+function loadUsers(): UserRecord[] {
+  try {
+    if (!fs.existsSync(USERS_PATH)) return [];
+    const raw = fs.readFileSync(USERS_PATH, "utf-8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as UserRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveUsers(users: UserRecord[]): void {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(USERS_PATH, JSON.stringify(users, null, 2), "utf-8");
+  } catch {
+    // Non-fatal persistence error
+  }
+}
+
+function toPublic(user: UserRecord): PublicUser {
+  return {
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    isAdmin: user.isAdmin,
+    createdAt: user.createdAt,
+    lastLoginAt: user.lastLoginAt,
+  };
+}
+
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password: string, stored: string): boolean {
+  try {
+    const [salt, hash] = stored.split(":");
+    if (!salt || !hash) return false;
+    const candidate = crypto.scryptSync(password, salt, 64);
+    const expected = Buffer.from(hash, "hex");
+    return (
+      candidate.length === expected.length &&
+      crypto.timingSafeEqual(candidate, expected)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function validateUsername(username: string): string | null {
+  if (username.length < 3 || username.length > 30) {
+    return "Le nom d'utilisateur doit contenir entre 3 et 30 caractères.";
+  }
+  if (!/^[a-zA-Z0-9_.-]+$/.test(username)) {
+    return "Le nom d'utilisateur ne peut contenir que des lettres, chiffres, points, tirets et underscores.";
+  }
+  return null;
+}
+
+export interface RegisterInput {
+  username: string;
+  email?: string;
+  password: string;
+}
+
+export function registerUser(input: RegisterInput): {
+  user: PublicUser;
+  token: string;
+} {
+  const username = input.username.trim();
+  const usernameError = validateUsername(username);
+  if (usernameError) throw new Error(usernameError);
+
+  if (input.password.length < 6) {
+    throw new Error("Le mot de passe doit contenir au moins 6 caractères.");
+  }
+
+  const users = loadUsers();
+  const exists = users.some(
+    (u) => u.username.toLowerCase() === username.toLowerCase()
+  );
+  if (exists) {
+    throw new Error("Ce nom d'utilisateur est déjà pris.");
+  }
+
+  const email = input.email?.trim() || null;
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error("Adresse e-mail invalide.");
+  }
+
+  const token = crypto.randomBytes(32).toString("hex");
+  const now = new Date().toISOString();
+  const record: UserRecord = {
+    id: crypto.randomUUID(),
+    username,
+    email,
+    passwordHash: hashPassword(input.password),
+    isAdmin: users.length === 0, // Le premier compte devient administrateur
+    createdAt: now,
+    lastLoginAt: now,
+    sessionToken: token,
+  };
+
+  users.push(record);
+  saveUsers(users);
+
+  return { user: toPublic(record), token };
+}
+
+export function loginUser(username: string, password: string): {
+  user: PublicUser;
+  token: string;
+} {
+  const users = loadUsers();
+  const user = users.find(
+    (u) => u.username.toLowerCase() === username.trim().toLowerCase()
+  );
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    throw new Error("Nom d'utilisateur ou mot de passe incorrect.");
+  }
+
+  user.sessionToken = crypto.randomBytes(32).toString("hex");
+  user.lastLoginAt = new Date().toISOString();
+  saveUsers(users);
+
+  return { user: toPublic(user), token: user.sessionToken };
+}
+
+export function logoutByToken(token: string): void {
+  const users = loadUsers();
+  const user = users.find((u) => u.sessionToken === token);
+  if (user) {
+    user.sessionToken = null;
+    saveUsers(users);
+  }
+}
+
+export function listUsers(): PublicUser[] {
+  return loadUsers()
+    .map(toPublic)
+    .sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+}
+
+export async function getSessionUser(): Promise<PublicUser | null> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const user = loadUsers().find((u) => u.sessionToken === token);
+  return user ? toPublic(user) : null;
+}
+
+export function setSessionCookie(res: NextResponse, token: string): void {
+  res.cookies.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: false, // Application 100% locale en HTTP
+    maxAge: SESSION_MAX_AGE_SEC,
+    path: "/",
+  });
+}
+
+export function clearSessionCookie(res: NextResponse): void {
+  res.cookies.set(SESSION_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: 0,
+    path: "/",
+  });
+}

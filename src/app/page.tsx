@@ -1,317 +1,308 @@
-"use client";
-
-import { useCallback, useEffect, useState } from "react";
-import { Youtube, ShieldCheck, Infinity as InfinityIcon, HardDriveDownload } from "lucide-react";
-import { SystemStatusBar } from "@/components/SystemStatusBar";
-import { UrlAnalyzer } from "@/components/UrlAnalyzer";
-import { VideoPreview } from "@/components/VideoPreview";
-import { DownloadManager } from "@/components/DownloadManager";
-import { ConvertPanel } from "@/components/ConvertPanel";
+import Link from "next/link";
+import {
+  Youtube,
+  Globe,
+  Film,
+  Music,
+  ShieldCheck,
+  Infinity as InfinityIcon,
+  HardDriveDownload,
+  UserPlus,
+  KeyRound,
+  LogIn,
+  Download,
+  Zap,
+  BadgeCheck,
+  ArrowRight,
+  CheckCircle2,
+} from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { WhatsAppWidget } from "@/components/WhatsAppWidget";
-import type { SystemCapabilities } from "@/lib/binaries";
-import type { VideoInfo } from "@/lib/ytdlp";
-import type { DownloadJob, OutputContainer } from "@/lib/jobs";
 
-const STORAGE_DIR_KEY = "maxtube.outputDir";
-const STORAGE_COOKIES_KEY = "maxtube.cookiesBrowser";
+const FEATURES = [
+  {
+    icon: Globe,
+    title: "Multi-sites",
+    description:
+      "YouTube, Facebook, TikTok, Instagram, X et des milliers d'autres sites supportés par yt-dlp.",
+    accent: "text-sky-400",
+    bg: "bg-sky-500/10 border-sky-500/30",
+  },
+  {
+    icon: Film,
+    title: "Jusqu'en 8K",
+    description:
+      "Vidéos 1080p, 4K, 8K, lives et podcasts de 10h — sans limite de poids ni de durée.",
+    accent: "text-rose-400",
+    bg: "bg-rose-500/10 border-rose-500/30",
+  },
+  {
+    icon: Music,
+    title: "Conversion MP3",
+    description:
+      "Extrayez la piste audio de vos fichiers MPEG, MP4, MKV en MP3 haute qualité.",
+    accent: "text-amber-400",
+    bg: "bg-amber-500/10 border-amber-500/30",
+  },
+  {
+    icon: HardDriveDownload,
+    title: "100% local",
+    description:
+      "Téléchargement direct sur votre disque, streaming sans limite, aucune donnée envoyée.",
+    accent: "text-emerald-400",
+    bg: "bg-emerald-500/10 border-emerald-500/30",
+  },
+];
 
-export default function HomePage() {
-  const [capabilities, setCapabilities] = useState<SystemCapabilities | null>(null);
-  const [statusLoading, setStatusLoading] = useState(true);
-  const [outputDir, setOutputDir] = useState(() =>
-    typeof window === "undefined"
-      ? ""
-      : localStorage.getItem(STORAGE_DIR_KEY) || ""
-  );
-  const [cookiesBrowser, setCookiesBrowser] = useState(() =>
-    typeof window === "undefined"
-      ? "none"
-      : localStorage.getItem(STORAGE_COOKIES_KEY) || "none"
-  );
+const STEPS = [
+  {
+    icon: UserPlus,
+    step: "01",
+    title: "Créez votre compte gratuit",
+    description:
+      "Cliquez sur « Créer un compte », choisissez un nom d'utilisateur et un mot de passe. C'est instantané et sans engagement.",
+  },
+  {
+    icon: KeyRound,
+    step: "02",
+    title: "Confirmez votre identité",
+    description:
+      "Votre session est créée automatiquement. Le premier compte devient administrateur de la plateforme.",
+  },
+  {
+    icon: LogIn,
+    step: "03",
+    title: "Connectez-vous",
+    description:
+      "Accédez à votre espace personnel : tableau de bord, historique et téléchargements illimités.",
+  },
+  {
+    icon: Download,
+    step: "04",
+    title: "Téléchargez gratuitement",
+    description:
+      "Collez n'importe quel lien vidéo, choisissez la qualité et lancez le téléchargement en un clic.",
+  },
+];
 
-  const [analyzing, setAnalyzing] = useState(false);
-  const [analyzeError, setAnalyzeError] = useState<string | null>(null);
-  const [videoInfo, setVideoInfo] = useState<VideoInfo | null>(null);
-
-  const [startingDownload, setStartingDownload] = useState(false);
-  const [jobs, setJobs] = useState<DownloadJob[]>([]);
-  const [autoDownloadIds, setAutoDownloadIds] = useState<Set<string>>(new Set());
-
-  const loadCapabilities = useCallback(async (dirOverride?: string) => {
-    setStatusLoading(true);
-    try {
-      const qs = dirOverride ? `?dir=${encodeURIComponent(dirOverride)}` : "";
-      const res = await fetch(`/api/system/status${qs}`, { cache: "no-store" });
-      if (res.ok) {
-        const data = (await res.json()) as SystemCapabilities;
-        setCapabilities(data);
-      }
-    } finally {
-      setStatusLoading(false);
-    }
-  }, []);
-
-  const loadJobs = useCallback(async () => {
-    try {
-      const res = await fetch("/api/downloads", { cache: "no-store" });
-      if (res.ok) {
-        const data = (await res.json()) as { jobs: DownloadJob[] };
-        setJobs(data.jobs);
-      }
-    } catch {
-      // Ignore transient error
-    }
-  }, []);
-
-  useEffect(() => {
-    const savedDir = localStorage.getItem(STORAGE_DIR_KEY) || "";
-    queueMicrotask(() => {
-      loadCapabilities(savedDir);
-      loadJobs();
-    });
-  }, [loadCapabilities, loadJobs]);
-
-  const handleChangeOutputDir = (newDir: string) => {
-    setOutputDir(newDir);
-    if (typeof window !== "undefined") {
-      if (newDir) {
-        localStorage.setItem(STORAGE_DIR_KEY, newDir);
-      } else {
-        localStorage.removeItem(STORAGE_DIR_KEY);
-      }
-    }
-    loadCapabilities(newDir);
-  };
-
-  const handleCookiesBrowserChange = (value: string) => {
-    setCookiesBrowser(value);
-    if (typeof window !== "undefined") {
-      if (value && value !== "none") {
-        localStorage.setItem(STORAGE_COOKIES_KEY, value);
-      } else {
-        localStorage.removeItem(STORAGE_COOKIES_KEY);
-      }
-    }
-  };
-
-  const handleAnalyze = async (url: string) => {
-    setAnalyzing(true);
-    setAnalyzeError(null);
-    try {
-      const res = await fetch("/api/info", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url,
-          cookiesFromBrowser:
-            cookiesBrowser !== "none" ? cookiesBrowser : undefined,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setAnalyzeError(data.error || "Erreur lors de l'analyse de la vidéo.");
-        return;
-      }
-      setVideoInfo(data as VideoInfo);
-    } catch {
-      setAnalyzeError("Erreur réseau lors de la connexion au serveur.");
-    } finally {
-      setAnalyzing(false);
-    }
-  };
-
-  const handleStartDownload = async (payload: {
-    mode: "video" | "audio" | "custom";
-    qualityLabel: string;
-    container: OutputContainer;
-    formatSelector: string;
-    autoBrowserDownload: boolean;
-  }) => {
-    if (!videoInfo) return;
-    setStartingDownload(true);
-    setAnalyzeError(null);
-    try {
-      const res = await fetch("/api/downloads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: videoInfo.url,
-          videoId: videoInfo.id,
-          title: videoInfo.title,
-          thumbnail: videoInfo.thumbnail,
-          channel: videoInfo.channel,
-          duration: videoInfo.duration,
-          mode: payload.mode,
-          qualityLabel: payload.qualityLabel,
-          container: payload.container,
-          formatSelector: payload.formatSelector,
-          outputDir: outputDir || undefined,
-          cookiesFromBrowser:
-            cookiesBrowser !== "none" ? cookiesBrowser : undefined,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setAnalyzeError(data.error || "Impossible de démarrer le téléchargement.");
-        return;
-      }
-      const created = data.job as DownloadJob;
-      setJobs((prev) => [created, ...prev.filter((j) => j.id !== created.id)]);
-      if (payload.autoBrowserDownload) {
-        setAutoDownloadIds((prev) => new Set(prev).add(created.id));
-      }
-    } finally {
-      setStartingDownload(false);
-    }
-  };
-
-  const handleJobUpdated = useCallback((updated: DownloadJob) => {
-    setJobs((prev) => {
-      const exists = prev.some((j) => j.id === updated.id);
-      if (!exists) return [updated, ...prev];
-      return prev.map((j) => (j.id === updated.id ? updated : j));
-    });
-  }, []);
-
-  const handleAutoDownloadConsumed = useCallback((id: string) => {
-    setAutoDownloadIds((prev) => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
-  }, []);
-
-  const handleCancelJob = async (id: string) => {
-    const res = await fetch(`/api/downloads/${id}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "cancel" }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { job: DownloadJob };
-      handleJobUpdated(data.job);
-    }
-  };
-
-  const handleDeleteJob = async (id: string) => {
-    const res = await fetch(`/api/downloads/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      setJobs((prev) => prev.filter((j) => j.id !== id));
-    }
-  };
-
-  const handleRetryJob = async (job: DownloadJob) => {
-    const res = await fetch("/api/downloads", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        url: job.url,
-        videoId: job.videoId,
-        title: job.title,
-        thumbnail: job.thumbnail,
-        channel: job.channel,
-        duration: job.duration,
-        mode: job.mode,
-        qualityLabel: job.qualityLabel,
-        container: job.container,
-        formatSelector: job.formatSelector,
-        outputDir: job.outputDir,
-        cookiesFromBrowser: job.cookiesFromBrowser ?? undefined,
-      }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { job: DownloadJob };
-      setJobs((prev) => [data.job, ...prev]);
-    }
-  };
-
+export default function LandingPage() {
   return (
-    <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-7">
-      {/* Header */}
-      <header className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-rose-500 to-red-700 flex items-center justify-center shadow-lg shadow-rose-900/40">
-              <Youtube className="w-6 h-6 text-white" />
+    <main className="flex-1 w-full">
+      {/* ===== Navbar ===== */}
+      <nav className="sticky top-0 z-40 border-b border-zinc-800/60 bg-zinc-950/80 backdrop-blur-md">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-3 group">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-red-700 flex items-center justify-center shadow-lg shadow-rose-900/40 group-hover:scale-105 transition-transform">
+              <Youtube className="w-5 h-5 text-white" />
             </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                MaxTube
-              </h1>
-              <p className="text-xs sm:text-sm text-zinc-400">
-                Téléchargement multi-sites (YouTube, Facebook, TikTok, Instagram...) — sans limite de poids ni de durée
-              </p>
-            </div>
-          </div>
+            <span className="text-lg font-extrabold tracking-tight text-white">
+              MaxTube
+            </span>
+          </Link>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800">
-              <InfinityIcon className="w-3.5 h-3.5 text-rose-400" />
-              Vidéos 10 Go+ / 4K / 8K
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800">
-              <HardDriveDownload className="w-3.5 h-3.5 text-emerald-400" />
-              Streaming direct sur disque
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800">
-              <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
-              100% Local
-            </span>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/login"
+              className="px-3.5 py-2 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors"
+            >
+              Connexion
+            </Link>
+            <Link
+              href="/register"
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-sm font-semibold text-white shadow-lg shadow-rose-900/30 transition-all"
+            >
+              Créer un compte
+            </Link>
             <ThemeToggle />
           </div>
         </div>
+      </nav>
 
-        <SystemStatusBar
-          capabilities={capabilities}
-          loading={statusLoading}
-          outputDir={outputDir}
-          onChangeOutputDir={handleChangeOutputDir}
-          onRefresh={() => loadCapabilities(outputDir)}
-        />
-      </header>
+      {/* ===== Hero ===== */}
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(225,29,72,0.15),transparent_55%)] pointer-events-none" />
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-14 sm:pt-24 sm:pb-20 text-center space-y-7">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-xs text-zinc-300">
+            <BadgeCheck className="w-3.5 h-3.5 text-emerald-400" />
+            Téléchargement multi-sites — 100% gratuit avec un compte
+          </div>
 
-      {/* URL Input */}
-      <UrlAnalyzer
-        loading={analyzing}
-        onAnalyze={handleAnalyze}
-        error={analyzeError}
-        cookiesBrowser={cookiesBrowser}
-        onCookiesBrowserChange={handleCookiesBrowserChange}
-      />
+          <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-tight">
+            Téléchargez n&apos;importe quelle vidéo,{" "}
+            <span className="bg-gradient-to-r from-rose-400 via-red-400 to-orange-400 bg-clip-text text-transparent">
+              sans limite
+            </span>
+          </h1>
 
-      {/* Analyzed Video Card */}
-      {videoInfo && (
-        <VideoPreview
-          key={videoInfo.id || videoInfo.url}
-          video={videoInfo}
-          startingDownload={startingDownload}
-          onStartDownload={handleStartDownload}
-        />
-      )}
+          <p className="max-w-2xl mx-auto text-base sm:text-lg text-zinc-400 leading-relaxed">
+            YouTube, Facebook, TikTok, Instagram et des milliers d&apos;autres
+            sites. Vidéos 4K/8K, lives, podcasts de 10h et conversion MP3 —
+            directement sur votre disque, sans compte premium ni publicité.
+          </p>
 
-      {/* Local Video → MP3 Converter */}
-      <ConvertPanel />
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <Link
+              href="/register"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-base font-bold text-white shadow-xl shadow-rose-900/40 transition-all hover:scale-[1.02]"
+            >
+              <Zap className="w-5 h-5" />
+              Commencer gratuitement
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 text-base font-semibold text-zinc-200 transition-all"
+            >
+              J&apos;ai déjà un compte
+            </Link>
+          </div>
 
-      {/* Active & Past Downloads */}
-      <DownloadManager
-        jobs={jobs}
-        autoDownloadIds={autoDownloadIds}
-        onJobUpdated={handleJobUpdated}
-        onAutoDownloadConsumed={handleAutoDownloadConsumed}
-        onRetry={handleRetryJob}
-        onCancel={handleCancelJob}
-        onDelete={handleDeleteJob}
-      />
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-4 text-xs text-zinc-500">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800">
+              <InfinityIcon className="w-3.5 h-3.5 text-rose-400" />
+              Sans limite de taille
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              100% local & privé
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800">
+              <Music className="w-3.5 h-3.5 text-amber-400" />
+              Audio MP3 / WAV / OPUS
+            </span>
+          </div>
+        </div>
+      </section>
 
-      {/* Footer */}
-      <footer className="pt-6 mt-4 border-t border-zinc-800/70 text-center text-xs text-zinc-500">
-        <p>
-          MaxTube — Téléchargement & conversion 100% locaux via yt-dlp et FFmpeg.
-        </p>
+      {/* ===== Features ===== */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
+        <div className="text-center space-y-3 mb-12">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-white">
+            Tout ce qu&apos;il vous faut
+          </h2>
+          <p className="text-zinc-400 max-w-xl mx-auto">
+            Une plateforme complète de téléchargement et de conversion,
+            propulsée par yt-dlp et FFmpeg.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {FEATURES.map((f) => (
+            <div
+              key={f.title}
+              className="group rounded-2xl border border-zinc-800/80 bg-zinc-900/60 p-6 hover:border-zinc-700 hover:bg-zinc-900/90 transition-all hover:-translate-y-1"
+            >
+              <div
+                className={`w-12 h-12 rounded-xl border flex items-center justify-center mb-4 ${f.bg}`}
+              >
+                <f.icon className={`w-6 h-6 ${f.accent}`} />
+              </div>
+              <h3 className="text-base font-bold text-white mb-2">
+                {f.title}
+              </h3>
+              <p className="text-sm text-zinc-400 leading-relaxed">
+                {f.description}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ===== Steps ===== */}
+      <section className="border-y border-zinc-800/60 bg-zinc-900/30">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
+          <div className="text-center space-y-3 mb-12">
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-white">
+              Comment créer votre compte
+            </h2>
+            <p className="text-zinc-400 max-w-xl mx-auto">
+              Quatre étapes simples pour débloquer tous les téléchargements
+              gratuits.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {STEPS.map((s) => (
+              <div
+                key={s.step}
+                className="relative rounded-2xl border border-zinc-800/80 bg-zinc-950/60 p-6 overflow-hidden"
+              >
+                <span className="absolute top-4 right-5 text-4xl font-extrabold text-zinc-800/80 select-none">
+                  {s.step}
+                </span>
+                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-rose-600 to-red-700 flex items-center justify-center mb-4 shadow-lg shadow-rose-900/30">
+                  <s.icon className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="text-base font-bold text-white mb-2 pr-8">
+                  {s.title}
+                </h3>
+                <p className="text-sm text-zinc-400 leading-relaxed">
+                  {s.description}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-10 text-center">
+            <Link
+              href="/register"
+              className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-base font-bold text-white shadow-xl shadow-rose-900/40 transition-all hover:scale-[1.02]"
+            >
+              Créer mon compte gratuit
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+            <p className="mt-3 text-xs text-zinc-500">
+              Gratuit pour toujours — aucune carte bancaire requise.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== Trust strip ===== */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
+        <div className="rounded-3xl border border-zinc-800/80 bg-gradient-to-br from-zinc-900/80 to-zinc-950 p-8 sm:p-10 flex flex-col sm:flex-row items-center gap-6 justify-between">
+          <div className="space-y-2 text-center sm:text-left">
+            <h2 className="text-2xl font-extrabold text-white">
+              Prêt à télécharger ?
+            </h2>
+            <p className="text-sm text-zinc-400 max-w-md">
+              Rejoignez la plateforme : compte gratuit en 30 secondes,
+              téléchargements illimités à vie.
+            </p>
+          </div>
+          <div className="flex flex-col items-center gap-2 shrink-0">
+            <Link
+              href="/register"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-white text-zinc-950 hover:bg-zinc-200 text-base font-bold transition-all"
+            >
+              <UserPlus className="w-5 h-5" />
+              Créer un compte
+            </Link>
+            <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Aucune carte requise
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== Footer ===== */}
+      <footer className="border-t border-zinc-800/60">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
+          <p>MaxTube — Téléchargement & conversion 100% locaux.</p>
+          <div className="flex items-center gap-4">
+            <Link href="/login" className="hover:text-zinc-300 transition-colors">
+              Connexion
+            </Link>
+            <Link href="/register" className="hover:text-zinc-300 transition-colors">
+              Inscription
+            </Link>
+            <Link href="/admin" className="hover:text-zinc-300 transition-colors">
+              Admin
+            </Link>
+          </div>
+        </div>
       </footer>
 
-      {/* Floating WhatsApp Chat Widget */}
       <WhatsAppWidget />
     </main>
   );

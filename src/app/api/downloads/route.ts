@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidMediaUrl, normalizeCookiesBrowser } from "@/lib/formatters";
+import { getSessionUser } from "@/lib/auth";
 import {
   listJobs,
   startDownloadJob,
@@ -26,6 +27,14 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) {
+      return NextResponse.json(
+        { error: "Connexion requise. Créez un compte gratuit pour télécharger des vidéos." },
+        { status: 401 }
+      );
+    }
+
     const body = (await req.json()) as Partial<CreateDownloadRequest>;
 
     if (!body.url || !isValidMediaUrl(body.url)) {

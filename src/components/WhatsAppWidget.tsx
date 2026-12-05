@@ -33,7 +33,7 @@ export function WhatsAppWidget() {
     <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
       {/* Chat panel */}
       {open && (
-        <div className="wa-panel w-[22rem] max-w-[calc(100vw-2.5rem)] rounded-2xl overflow-hidden shadow-2xl shadow-black/50 border border-zinc-800/60 bg-white dark:bg-zinc-900 flex flex-col">
+        <div className="wa-panel w-[22rem] max-w-[calc(100vw-2.5rem)] rounded-2xl overflow-hidden shadow-2xl shadow-black/50 border border-zinc-800/60 bg-[#f0f2f5] flex flex-col">
           {/* Header */}
           <div className="bg-[#075e54] px-4 py-3 flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0">
